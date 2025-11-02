@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Mandi Prices – KrishiNect</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background-color: #f4fff4;
+      margin: 0;
+      padding: 0;
+    }
+    header {
+      background-color: #4caf50;
+      color: white;
+      padding: 1rem;
+      text-align: center;
+      font-size: 2rem;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .back-btn {
+      background-color: #4caf50;
+      color: white;
+      padding: 8px 16px;
+      margin: 1rem;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .mandi-section {
+      padding: 1rem 2rem;
+    }
+    .state-heading {
+      font-size: 1.4rem;
+      color: #2e7d32;
+      margin-top: 2rem;
+      border-bottom: 2px solid #4caf50;
+      padding-bottom: 5px;
+    }
+    table {
+      width: 100%;
+      margin-top: 1rem;
+      border-collapse: collapse;
+      background-color: white;
+      box-shadow: 0 0 6px rgba(0,0,0,0.1);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    th, td {
+      padding: 12px 15px;
+      text-align: center;
+      border-bottom: 1px solid #ddd;
+    }
+    th {
+      background-color: #a5d6a7;
+      color: #2e7d32;
+    }
+    tr:hover {
+      background-color: #e8f5e9;
+    }
+    .no-data {
+      text-align: center;
+      padding: 2rem;
+      font-size: 1.2rem;
+      color: #777;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <select id="language">
+      <option value="en">English</option>
+      <option value="hi">हिन्दी</option>
+      <option value="pa">ਪੰਜਾਬੀ</option>
+      <option value="mr">मराठी</option>
+      <option value="bn">বাংলা</option>
+      <option value="ta">தமிழ்</option>
+      <option value="te">తెలుగు</option>
+      <option value="gu">ગુજરાતી</option>
+      <option value="kn">ಕನ್ನಡ</option>
+      <option value="ur">اردو</option>
+    </select>
+    <h1 id="pageTitle">📈 Mandi Bhav</h1>
+    <small id="tagline">Real-time Mandi prices from all over the country</small>
+  </header>
+
+  <button class="back-btn" onclick="window.location.href='index.html'">← Back to Home</button>
+
+  <div style="text-align: center; margin-bottom: 20px;">
+    <label for="cropFilter"><strong>🔍 Filter by Crop:</strong></label>
+    <input type="text" id="cropFilter" placeholder="e.g., Wheat, Tomato" oninput="filterMandiData()" />
+  </div>
+
+  <div class="mandi-section" id="mandiContainer">
+    <p class="no-data">Loading latest mandi prices...</p>
+  </div>
+
+  <script>
+    let mandiData = [];
+
+    // Fetching mandi data
+    fetch("http://localhost:3000/mandi") // ✅ Replace this with actual deployed URL if needed
+      .then(res => res.json())
+      .then(data => {
+        mandiData = data;
+        renderMandiData(); // initial render
+      })
+      .catch(err => {
+        document.getElementById("mandiContainer").innerHTML = "<p class='no-data'>❌ Failed to load data.</p>";
+        console.error("Error fetching mandi data:", err);
+      });
+
+    function renderMandiData(filteredCrop = "") {
+      const container = document.getElementById("mandiContainer");
+      container.innerHTML = "";
+
+      mandiData.forEach(state => {
+        // Filter crops based on input
+        const filteredData = state.data.filter(entry =>
+          !filteredCrop || entry.crop.toLowerCase().includes(filteredCrop.toLowerCase())
+        );
+
+        if (filteredData.length > 0) {
+          const section = document.createElement("div");
+
+          const heading = document.createElement("h3");
+          heading.className = "state-heading";
+          heading.textContent = state.state;
+
+          const table = document.createElement("table");
+          table.innerHTML = `
+            <thead>
+              <tr>
+                <th>Crop</th>
+                <th>Mandi</th>
+                <th>Price</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${filteredData.map(entry => `
+                <tr>
+                  <td>${entry.crop}</td>
+                  <td>${entry.mandi}</td>
+                  <td>${entry.price}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          `;
+
+          section.appendChild(heading);
+          section.appendChild(table);
+          container.appendChild(section);
+        }
+      });
+
+      if (container.innerHTML.trim() === "") {
+        container.innerHTML = "<p class='no-data'>🔍 No matching crops found.</p>";
+      }
+    }
+
+    function filterMandiData() {
+      const crop = document.getElementById("cropFilter").value;
+      renderMandiData(crop);
+    }
+  </script>
+
+</body>
+</html>
